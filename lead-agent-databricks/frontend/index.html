@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>RAKEZ Lead Agent</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f7f4;color:#1a1a18;min-height:100vh}
+.app{max-width:900px;margin:0 auto;padding:24px 16px}
+.header h1{font-size:22px;font-weight:500}
+.header p{font-size:13px;color:#73726c;margin-top:4px;margin-bottom:20px}
+.tabs{display:flex;gap:6px;margin-bottom:20px}
+.tab{padding:8px 18px;border-radius:8px;font-size:14px;cursor:pointer;border:1px solid #d3d1c7;background:#fff;color:#5f5e5a}
+.tab.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.card{background:#fff;border-radius:12px;padding:20px;margin-bottom:16px;border:1px solid #e8e6df}
+.card h2{font-size:16px;font-weight:500;margin-bottom:6px}
+.card p{font-size:13px;color:#73726c;margin-bottom:14px}
+textarea{width:100%;min-height:100px;padding:12px;border-radius:8px;border:1px solid #d3d1c7;font-size:14px;resize:vertical;font-family:inherit}
+.btn{padding:10px 20px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;border:none}
+.btn-primary{background:#1d4ed8;color:#fff}
+.btn-primary:disabled{background:#b4b2a9;cursor:not-allowed}
+.btn-outline{background:#fff;color:#5f5e5a;border:1px solid #d3d1c7;font-size:12px;padding:6px 12px}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.result-card{border-radius:12px;padding:18px;margin-bottom:16px;border:1px solid}
+.score-Hot{background:#fef2f2;border-color:#fca5a5}
+.score-Warm{background:#fffbeb;border-color:#fcd34d}
+.score-Cold{background:#eff6ff;border-color:#93c5fd}
+.badge{display:inline-block;border-radius:5px;padding:2px 10px;font-size:12px;font-weight:500;margin-right:6px}
+.badge-Hot{background:#ef4444;color:#fff}
+.badge-Warm{background:#f59e0b;color:#fff}
+.badge-Cold{background:#3b82f6;color:#fff}
+.badge-q{background:#f1efe8;color:#5f5e5a;border:1px solid #d3d1c7}
+.meta-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:#5f5e5a}
+.key-msg{font-size:14px;font-weight:500;margin:10px 0;padding:10px 14px;background:#f8f7f4;border-radius:8px;border-left:3px solid #1d9e75}
+.signal{background:#eaf3de;color:#27500a;border-radius:5px;padding:2px 8px;font-size:11px;margin:2px}
+.fp{background:#fff;border:1px solid #d3d1c7;border-radius:6px;padding:4px 10px;font-size:12px;margin:2px}
+.stat-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.stat-box{background:#fff;border-radius:10px;padding:14px 18px;flex:1;min-width:100px;border:1px solid #e8e6df;text-align:center}
+.stat-val{font-size:20px;font-weight:500}
+.stat-lbl{font-size:11px;color:#888780;margin-top:2px}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.fbtn{padding:5px 14px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid #d3d1c7;background:#fff;color:#73726c}
+.fbtn.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.lead-row{background:#fff;border-radius:10px;padding:14px 18px;margin-bottom:8px;border-left:4px solid;border-top:1px solid #e8e6df;border-right:1px solid #e8e6df;border-bottom:1px solid #e8e6df}
+.lead-Hot{border-left-color:#ef4444}.lead-Warm{border-left-color:#f59e0b}.lead-Cold{border-left-color:#3b82f6}.lead-human_review{border-left-color:#888}
+.lead-title{font-weight:500;font-size:14px}
+.lead-meta{font-size:12px;color:#888780;margin-top:5px;display:flex;gap:14px;flex-wrap:wrap}
+.empty{text-align:center;padding:40px;color:#888780;font-size:14px}
+.mon-row{background:#fff;border-radius:8px;padding:12px 16px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;border:1px solid #e8e6df}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect}=React;
+const API="";
+const QL={"hot_leads":"🔥 Hot","nurture":"🌱 Nurture","cold_nurture":"❄️ Cold","human_review":"👤 Review"};
+const SAMPLES=[
+  "Lead from Germany, IT consulting firm TechFlow GmbH. Start in 20 days, SME, 3 visas, Flexi Desk. Contact Anna Mueller anna@techflow.de",
+  "India textile trading company, 6 month timeline, need warehouse, 15+ visas, no specific package.",
+  "Abu Dhabi food distribution expanding to RAK. 45 days, SME, 5 visas, affordable office needed.",
+];
+
+function LeadForm({onResult}){
+  const [text,setText]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [step,setStep]=useState("");
+  async function submit(){
+    if(!text.trim())return;
+    setLoading(true);
+    const steps=["🔍 Extracting fields...","🧠 Scoring lead...","🎯 NBA recommendation...","💾 Saving to Delta..."];
+    let i=0; const iv=setInterval(()=>{if(i<steps.length)setStep(steps[i++]);},800);
+    try{
+      const res=await fetch(`${API}/api/leads/process`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({raw_input:text})});
+      const data=await res.json();
+      clearInterval(iv);
+      if(!res.ok){
+        setStep("❌ Error: "+(data.error||res.statusText||"Pipeline failed"));
+        setLoading(false);
+        return;
+      }
+      setStep("✅ Done!");
+      setTimeout(()=>{onResult(data);setText("");setStep("");setLoading(false);},500);
+    }catch(e){clearInterval(iv);setStep("❌ "+e.message);setLoading(false);}
+  }
+  return(
+    <div className="card">
+      <h2>New lead enquiry</h2>
+      <p>Paste raw enquiry text — agents extract, score, route and recommend action. Saved to Delta tables.</p>
+      <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="E.g. Lead from Germany, IT company, 20 days, SME, 3 visas..."/>
+      <div className="btn-row">
+        <button className="btn btn-primary" onClick={submit} disabled={loading||!text.trim()}>{loading?step:"Run agent pipeline →"}</button>
+        <span style={{fontSize:12,color:"#888"}}>Try:</span>
+        {SAMPLES.map((s,i)=><button key={i} className="btn-outline" onClick={()=>setText(s)}>Sample {i+1}</button>)}
+      </div>
+    </div>
+  );
+}
+
+function ResultCard({r}){
+  if(!r)return null;
+  if(r.__error)return(
+    <div style={{background:'#fef2f2',border:'1px solid #fca5a5',borderRadius:12,padding:18,marginBottom:16}}>
+      <div style={{fontWeight:500,color:'#dc2626',marginBottom:6}}>❌ Pipeline error</div>
+      <div style={{fontSize:13,color:'#7f1d1d',wordBreak:'break-word',whiteSpace:'pre-wrap'}}>{r.__error}</div>
+    </div>
+  );
+  return(
+    <div className={`result-card score-${r.score_label}`}>
+      <div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:8}}>
+        <div>
+          <span className={`badge badge-${r.score_label}`}>{r.score_label} — {r.score_value}/100</span>
+          <span className="badge badge-q">{QL[r.queue]||r.queue}</span>
+        </div>
+        <span style={{fontSize:12,color:"#888"}}>Lead #{r.lead_id} · {r.total_latency_ms}ms</span>
+      </div>
+      {r.key_message&&<div className="key-msg">💬 {r.key_message}</div>}
+      <div className="meta-row">
+        {r.recommended_package&&<span>📦 {r.recommended_package}</span>}
+        {r.estimated_value_aed&&<span>💰 AED {r.estimated_value_aed.toLocaleString()}</span>}
+        {r.primary_action&&<span>🎯 {r.primary_action}</span>}
+        {r.sla_hours&&<span>⏱ SLA {r.sla_hours}hr</span>}
+      </div>
+      {r.hot_signals?.length>0&&<div style={{marginTop:8}}>{r.hot_signals.map((s,i)=><span key={i} className="signal">{s}</span>)}</div>}
+      {r.follow_up_sequence?.length>0&&<div style={{marginTop:8}}>{r.follow_up_sequence.map((f,i)=><span key={i} className="fp">Day {f.day}: {f.action}</span>)}</div>}
+    </div>
+  );
+}
+
+function Dashboard({refresh}){
+  const [leads,setLeads]=useState([]);
+  const [stats,setStats]=useState(null);
+  const [filter,setFilter]=useState("all");
+  useEffect(()=>{
+    const url=filter==="all"?`${API}/api/leads`:`${API}/api/leads?queue=${filter}`;
+    fetch(url).then(r=>r.json()).then(d=>setLeads(d.leads||[])).catch(()=>{});
+    fetch(`${API}/api/monitoring/stats`).then(r=>r.json()).then(setStats).catch(()=>{});
+  },[refresh,filter]);
+  const totalCost=stats?.agent_stats?.reduce((s,r)=>s+(r.total_cost_usd||0),0)||0;
+  const totalValue=leads.reduce((s,l)=>s+(l.estimated_value_aed||0),0);
+  return(
+    <div>
+      <div className="stat-row">
+        {[{val:leads.length,lbl:"Total leads"},{val:leads.filter(l=>l.score_label==="Hot").length,lbl:"Hot leads"},
+          {val:`AED ${(totalValue/1000).toFixed(0)}K`,lbl:"Pipeline value"},{val:`$${totalCost.toFixed(4)}`,lbl:"LLM cost"},
+          {val:stats?.agent_stats?.reduce((s,r)=>s+(r.calls||0),0)||0,lbl:"Agent calls"}
+        ].map(({val,lbl})=>(
+          <div key={lbl} className="stat-box"><div className="stat-val">{val}</div><div className="stat-lbl">{lbl}</div></div>
+        ))}
+      </div>
+      <div className="filter-row">
+        {["all","hot_leads","nurture","cold_nurture","human_review"].map(q=>(
+          <button key={q} className={`fbtn${filter===q?" active":""}`} onClick={()=>setFilter(q)}>
+            {q==="all"?"All":QL[q]||q}
+          </button>
+        ))}
+      </div>
+      {leads.length===0?<div className="empty">No leads yet — submit one above.</div>:
+        leads.map(l=>(
+          <div key={l.id} className={`lead-row lead-${l.score_label||l.queue}`}>
+            <div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}>
+              <div className="lead-title">{l.company_name||"Unknown"} · {l.region||"—"}</div>
+              <div><span className={`badge badge-${l.score_label}`}>{l.score_label}</span><span style={{fontSize:12,color:"#888"}}>#{l.id}</span></div>
+            </div>
+            <div className="lead-meta">
+              <span>📦 {l.business_type||"—"}</span><span>⏱ {l.timeline_days?`${l.timeline_days}d`:"—"}</span>
+              <span>🎯 {l.primary_action||"—"}</span><span>📬 {QL[l.queue]||l.queue||"—"}</span>
+              {l.estimated_value_aed&&<span>💰 AED {Number(l.estimated_value_aed).toLocaleString()}</span>}
+            </div>
+            {l.key_message&&<div style={{fontSize:12,color:"#73726c",marginTop:6,fontStyle:"italic"}}>"{l.key_message}"</div>}
+          </div>
+        ))
+      }
+      {stats?.agent_stats?.length>0&&(
+        <div style={{marginTop:24}}>
+          <h3 style={{fontSize:15,fontWeight:500,marginBottom:12}}>Sentinel — agent performance</h3>
+          {stats.agent_stats.map(s=>(
+            <div key={s.agent} className="mon-row">
+              <div style={{fontWeight:500,fontSize:14}}>{s.agent}</div>
+              <div style={{display:"flex",gap:16,fontSize:13,color:"#5f5e5a"}}>
+                <span>{s.calls} calls</span><span>{s.avg_latency_ms}ms</span>
+                <span>${Number(s.total_cost_usd).toFixed(4)}</span><span>{Number(s.total_tokens).toLocaleString()} tokens</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function App(){
+  const [tab,setTab]=useState("submit");
+  const [result,setResult]=useState(null);
+  const [refreshKey,setRefresh]=useState(0);
+  function handleResult(r){setResult(r);setRefresh(k=>k+1);setTab("dashboard");}
+  return(
+    <div className="app">
+      <div className="header">
+        <h1>RAKEZ Lead Agent</h1>
+        <p>AI-powered lead extraction · scoring · routing · NBA · Delta tables · Sentinel monitoring</p>
+      </div>
+      <div className="tabs">
+        {[["submit","Submit lead"],["dashboard","Dashboard"]].map(([k,l])=>(
+          <button key={k} className={`tab${tab===k?" active":""}`} onClick={()=>setTab(k)}>{l}</button>
+        ))}
+      </div>
+      {tab==="submit"&&<><LeadForm onResult={handleResult}/><ResultCard r={result}/></>}
+      {tab==="dashboard"&&<Dashboard refresh={refreshKey}/>}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

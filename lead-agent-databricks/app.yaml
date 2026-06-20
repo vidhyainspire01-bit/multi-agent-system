@@ -1,0 +1,7 @@
+command:
+  - python
+  - app.py
+
+env:
+  - name: DATABRICKS_HTTP_PATH
+    value: "/sql/1.0/warehouses/ef113fa63a6b6c3d"

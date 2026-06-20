@@ -1,0 +1,30 @@
+llms:
+  orchestrator:
+    provider: databricks
+    model: databricks-meta-llama-3-3-70b-instruct
+    temperature: 0.2
+
+  lead_extractor:
+    provider: databricks
+    model: databricks-meta-llama-3-3-70b-instruct
+    temperature: 0.0
+
+  lead_scorer:
+    provider: databricks
+    model: databricks-meta-llama-3-3-70b-instruct
+    temperature: 0.0
+
+  nba_recommender:
+    provider: databricks
+    model: databricks-meta-llama-3-3-70b-instruct
+    temperature: 0.3
+
+  churn_scorer:
+    provider: databricks
+    model: databricks-meta-llama-3-3-70b-instruct
+    temperature: 0.0
+
+guardrails:
+  min_confidence_for_auto_route: 0.75
+  max_retries: 2
+  timeout_seconds: 30
